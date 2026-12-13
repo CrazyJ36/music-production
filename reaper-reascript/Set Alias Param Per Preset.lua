@@ -111,12 +111,12 @@ function ResetParams()
 end
 
 function CheckSettings()
-  local settings_ext_state = reaper.GetExtState(stored_section_name, stored_settings_key)
-  if settings_ext_state ~= nil then 
-    settings = json.decode(settings_ext_state)
-  end
+  local settings_ext_state = reaper.GetExtState(stored_section_name, stored_settings_key) or ""
   
-  if settings == nil then
+  if settings_ext_state ~= "" then 
+    settings = json.decode(settings_ext_state) -- Launch state error is this
+    --reaper.ShowConsoleMsg("Loaded settings\n")
+  else 
     settings = {}
   end
   
@@ -140,10 +140,8 @@ exit = false
 function ButtonExit_Run()
   exit = true
 end
-function OnExit() 
-  local json_settings_string = json.encode(settings)
-  reaper.SetExtState(stored_section_name, stored_settings_key, json_settings_string, true)
-  --reaper.ShowConsoleMsg("EXIT\n")
+function OnExit()
+ --reaper.ShowConsoleMsg("EXIT\n")
 end
 reaper.atexit(OnExit)
 
@@ -178,7 +176,7 @@ function ButtonApply_Run()
 end
 
 function ButtonReset_Run()
-  --reaper.ShowConsoleMsg("RESET DATABASE!\n")
+  reaper.ShowConsoleMsg("RESET DATABASE!\n")
   ResetParams()
   settings = {}
   input_ids = {}
@@ -213,13 +211,15 @@ function main()
   track_info = GetTrackInfo()
   if track_info == true then
   
+    reagirl.Gui_Manage()
+  
     if last_values[1] ~= current_track_name or 
     last_values[2] ~= current_fx_index or 
     last_values[3] ~= current_preset_index then
       --reaper.ShowConsoleMsg("New Config.\n")
       
       CheckSettings()
-      
+         
       if not is_dialog_setup then
         SetupDialog()
       end
@@ -249,23 +249,19 @@ function main()
             local caption = key
             local placeholder = value
             reagirl.NextLine()
-            input_id = reagirl.Inputbox_Add(nil, nil, 300, caption, 150, input_box_description..(i)..".", placeholder, nil, nil)
+            local input_id = reagirl.Inputbox_Add(nil, nil, 300, caption, 150, input_box_description..(i)..".", placeholder, nil, nil)
             input_ids[i] = input_id
             reagirl.Inputbox_SetText(input_ids[i], param_name)
           end
         end
       end
       
-      local json_settings_string = json.encode(settings)
-      reaper.SetExtState(stored_section_name, stored_settings_key, json_settings_string, true)
-       
       last_values[1] = current_track_name
       last_values[2] = current_fx_index
       last_values[3] = current_preset_index
       
     end
     
-    reagirl.Gui_Manage()
     inputEvent = { reaper.MIDI_GetRecentInputEvent(0) }
     if inputEvent[1] ~= 0 and
       inputEvent[2]:byte(1) & 0xF0 == 176 and
@@ -279,6 +275,10 @@ function main()
     reaper.ShowConsoleMsg(track_info.."\n")
   end
   last_track_info = track_info
+  
+  for i = 1, #input_ids do
+    reagirl.Inputbox_Unlink(input_ids[i])
+  end
   
   reaper.defer(main)
 end
