@@ -1,12 +1,21 @@
---[[ Load and FX Chain for Windows by CrazyJ36 ]]
+--[[ Load FX Chain for Windows by CrazyJ36 ]]
 
--- don't open again while add_fx/select button is still pressed
-if reaper.GetExtState("reopen", "file") == "false" then
-  reaper.SetExtState("reopen", "file", "true", true)
-  return
+-- don't open again while same add_fx/select button is still pressed after close.
+context = {reaper.get_action_context()}
+contextstr = context[8]
+if contextstr:match("midi:") then
+    cc_hex = contextstr:match("midi:%x%x:(%x%x)")
+    if cc_hex then
+        launch_cc = tonumber(cc_hex, 16)
+        if reaper.GetExtState("LoadFXChain", "select_button_cc") == tostring(launch_cc) and
+        reaper.GetExtState("LoadFXChain", "reopen") == "false" then
+          reaper.SetExtState("LoadFXChain", "reopen", "true", true)
+          return
+        end
+    end
 end
 
-help_text = "Set MIDI CC button to scroll with, and MIDI CC that will select.\nIf track is not selected, will load on new track.\n"
+help_text = "Set MIDI CC button to scroll with, and A MIDI CC that will select.\nIf A track is not selected, will load FX chain on new track.\n"
 fx_chains_dir = os.getenv("APPDATA") .. "\\REAPER\\FXChains\\" -- change this if you're on Linux or Mac.
 
 function getFxChains()
@@ -79,13 +88,13 @@ last_inputCC = -1
 scroll_y = 0
 
 -- set nav button CCs
-if reaper.GetExtState("scroll_button_cc", "file") ~= nil then
-  scroll_button_cc = reaper.GetExtState("scroll_button_cc", "file")
+if reaper.GetExtState("LoadFXChain", "scroll_button_cc") ~= nil then
+  scroll_button_cc = reaper.GetExtState("LoadFXChain", "scroll_button_cc")
 else 
   scroll_button_cc = 0
 end
-if reaper.GetExtState("select_button_cc", "file") ~= nil then
-  select_button_cc = reaper.GetExtState("select_button_cc", "file")
+if reaper.GetExtState("LoadFXChain", "select_button_cc") ~= nil then
+  select_button_cc = reaper.GetExtState("LoadFXChain", "select_button_cc")
 else 
   select_button_cc = 0
 end
@@ -98,6 +107,8 @@ function mainLoop()
   isCC = currentInputEvent[2]:byte(1) & 0xF0 == 176
   cc = currentInputEvent[2]:byte(2)
   inputValue = currentInputEvent[2]:byte(3)
+  
+  reaper.get_action_context()
   
   if inputValue ~= last_inputValue or cc ~= last_inputCC then
     button_pressed = false
@@ -196,10 +207,10 @@ function mainLoop()
         mx > scroll_button_cc_graph[1]  and 
         my > scroll_button_cc_graph[2] + scroll_y and
         my < scroll_button_cc_graph[4] + scroll_button_cc_graph[2] then
-          retval, scroll_cc_input = reaper.GetUserInputs("Desired Scroll CC:", 1, "", reaper.GetExtState("scroll_button_cc", "file"))
+          retval, scroll_cc_input = reaper.GetUserInputs("Desired Scroll CC:", 1, "CC that will scroll:", reaper.GetExtState("LoadFXChain", "scroll_button_cc"))
           if retval == true then
             scroll_button_cc = scroll_cc_input
-            reaper.SetExtState("scroll_button_cc", "file", scroll_cc_input, true)
+            reaper.SetExtState("LoadFXChain", "scroll_button_cc", scroll_cc_input, true)
           end
           break
           
@@ -208,10 +219,10 @@ function mainLoop()
         mx > select_button_cc_graph[1]  and
         my > select_button_cc_graph[2] + scroll_y and
         my < select_button_cc_graph[4] + select_button_cc_graph[3] then
-          retval, select_cc_input = reaper.GetUserInputs("Number Entry", 1, "Desired Select CC: ", reaper.GetExtState("select_button_cc", "file"))
+          retval, select_cc_input = reaper.GetUserInputs("Number Entry", 1, "CC that will select: ", reaper.GetExtState("LoadFXChain", "select_button_cc"))
           if retval == true then
-            select_button_cc = select_cc_input
-            reaper.SetExtState("select_button_cc", "file", select_cc_input, true)
+            select_button_cc = tonumber(select_cc_input)
+            reaper.SetExtState("LoadFXChain", "select_button_cc", tostring(select_cc_input), true)
           end
           break
         end
@@ -221,6 +232,7 @@ function mainLoop()
     end -- end of for loop
     last_mouse_state = mouse_state
     
+
     -- scroll to next fx and scroll if at end of window
     if button_pressed == false and
     cc == tonumber(scroll_button_cc) and
@@ -243,7 +255,7 @@ function mainLoop()
     elseif button_pressed == false and cc == tonumber(select_button_cc) and
     inputSuccess and isCC and inputValue == 127 then
       startFxLoad(selected_fx)
-      reaper.SetExtState("reopen", "file", "false", true)
+      reaper.SetExtState("LoadFXChain", "reopen", "false", true)
       button_pressed = true
       last_inputCC = tonumber(select_button_cc)
       last_inputValue = inputValue
@@ -271,6 +283,7 @@ end
 mainLoop()
  
 function atExit()
+  
   gfx.quit()
 end
 reaper.atexit(atExit)
