@@ -4,11 +4,11 @@
 help_text = "If A track is not selected, will load FX on new track.\n"
 fx_chains_dir = os.getenv("APPDATA") .. "\\REAPER\\FXChains\\" -- change this if you're on Linux or Mac.
 
+local item_height = 18
 function getFxChains()
   fx_chains = {}
   local dir_line_index = 0
-  local next_item_top = 4
-  local item_height = 18
+  local next_item_top = 0 
   local dir = io.popen('dir "' .. fx_chains_dir .. '" /b')
   for line in dir:lines() do
     dir_line_index = dir_line_index + 1
@@ -53,14 +53,14 @@ function startFxLoad(selected_fx)
   reaper.SetTrackStateChunk(track, new_chunk, true)
 end
 
-gfx.init("Load FX Chain", 500, 200)
+gfx.init("FX Browser", 500, 200)
 gfx.setfont(1, "Arial", 16)
 button_height = 24
 button_width = 64
 button_radius = 15
 button_start_y = 22
 window_height = gfx.h
-fx_list_start_y = 48
+fx_list_start_y = 52
 refresh_button_graph = {0, button_start_y, button_width, button_height, button_radius}
 total_sleep_time = os.clock() + 4
 selected_fx = 1
@@ -102,7 +102,7 @@ function mainLoop()
     gfx.drawstr("Refresh")
     
     content_height = fx_chains[#fx_chains].bottom + fx_list_start_y
-      
+    
     -- draw lines around fx selection
     current_fx_bottom = fx_chains[selected_fx].bottom + fx_list_start_y + scroll_y
     gfx.line(
@@ -146,31 +146,37 @@ function mainLoop()
     if char == 1685026670 then
       if fx_chains[selected_fx + 1] ~= nil then
         selected_fx = selected_fx + 1
-        fx_height_difference = math.abs(fx_chains[selected_fx].bottom - fx_chains[selected_fx].top)
-        if fx_chains[selected_fx].bottom + fx_list_start_y > gfx.h then
-          scroll_y = scroll_y - fx_height_difference
-        end
-      else
-        -- scroll to top.
+      else 
         selected_fx = 1
-        scroll_y = 0
       end
-      reaper.ShowConsoleMsg("content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      if content_height > gfx.h then
+        if fx_chains[selected_fx].bottom + fx_list_start_y > gfx.h then
+          scroll_y = scroll_y - item_height
+        else 
+          -- scroll to top
+          scroll_y = 0
+        end
+      end
+      reaper.ShowConsoleMsg("DOWN: content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
     -- scroll up
     elseif char == 30064 then
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        fx_height_difference = math.abs(fx_chains[selected_fx].bottom - fx_chains[selected_fx].top)
-        if scroll_y < -fx_height_difference then
-          scroll_y = scroll_y + fx_height_difference
-        else 
+      else
+        selected_fx = #fx_chains
+      end
+      
+      if content_height > gfx.h then
+        scroll_y = scroll_y + item_height
+        -- scroll to bottoms
+        if selected_fx == #fx_chains then
+          scroll_y = -content_height + gfx.h
+        elseif scroll_y >= 0 then
           scroll_y = 0
         end
-      else -- scroll to bottom
-        selected_fx = #fx_chains
-        scroll_y = -content_height + gfx.h
       end
-      reaper.ShowConsoleMsg("content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n") 
+  
+      reaper.ShowConsoleMsg("UP: content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n") 
     -- select
     elseif char == 13 then
       startFxLoad(selected_fx)
@@ -181,16 +187,15 @@ function mainLoop()
       return
     end
 
-    scrollbar_height = (gfx.h / content_height) * gfx.h
-    scrollbar_height = math.max(64, scrollbar_height)
-    
-    max_scroll_y = content_height - gfx.h
-    max_scrollbar_y = gfx.h - scrollbar_height
-    
-    scrollbar_y = (math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y
-    scrollbar_y = math.max(0, math.min(scrollbar_y, max_scrollbar_y))
-  
     if content_height > gfx.h then
+      scrollbar_height = (gfx.h / content_height) * gfx.h
+      scrollbar_height = math.max(64, scrollbar_height)
+    
+      max_scroll_y = content_height - gfx.h
+      max_scrollbar_y = gfx.h - scrollbar_height
+    
+      scrollbar_y = (math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y
+      scrollbar_y = math.max(0, math.min(scrollbar_y, max_scrollbar_y))
       gfx.rect(gfx.w - 8, scrollbar_y, 8, scrollbar_height)
     end
   end
