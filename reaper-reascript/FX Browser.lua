@@ -1,6 +1,7 @@
---[[ Load FX Chain (nav with querty) for Windows by CrazyJ36 ]]
+--[[ FX Browser for Windows by CrazyJ36 ]]
+-- FX Chains are added to list by reaper.
 
-help_text = "If A track is not selected, will load FX chain on new track.\n"
+help_text = "If A track is not selected, will load FX on new track.\n"
 fx_chains_dir = os.getenv("APPDATA") .. "\\REAPER\\FXChains\\" -- change this if you're on Linux or Mac.
 
 function getFxChains()
@@ -14,7 +15,7 @@ function getFxChains()
     next_item_top = next_item_top + item_height
     fx_chains[dir_line_index] = {
       file = line, 
-      friendly_name = line:sub(1, -10),
+      friendly_name = line:gsub("%.%w+$", ""),
       top = next_item_top,
       bottom = next_item_top + item_height
     }
@@ -52,14 +53,14 @@ function startFxLoad(selected_fx)
   reaper.SetTrackStateChunk(track, new_chunk, true)
 end
 
+gfx.init("Load FX Chain", 500, 200)
+gfx.setfont(1, "Arial", 16)
 button_height = 24
 button_width = 64
 button_radius = 15
-button_start_y = 16
-gfx.init("Load FX Chain", 500, 200)
+button_start_y = 22
 window_height = gfx.h
-gfx.setfont(1, "Arial", 16)
-fx_list_start_y = 28
+fx_list_start_y = 48
 refresh_button_graph = {0, button_start_y, button_width, button_height, button_radius}
 total_sleep_time = os.clock() + 4
 selected_fx = 1
@@ -112,7 +113,7 @@ function mainLoop()
     ) -- bottom
     gfx.line(
       0,
-      fx_chains[selected_fx].top + fx_list_start_y+ scroll_y,
+      fx_chains[selected_fx].top + fx_list_start_y + scroll_y,
       0,
       current_fx_bottom
     ) -- side
@@ -140,7 +141,7 @@ function mainLoop()
       end -- end checking mouse state
     end
     last_mouse_state = mouse_state
-    
+
     -- scroll down
     if char == 1685026670 then
       if fx_chains[selected_fx + 1] ~= nil then
@@ -154,21 +155,30 @@ function mainLoop()
         selected_fx = 1
         scroll_y = 0
       end
-      reaper.ShowConsoleMsg("scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
     -- scroll up
     elseif char == 30064 then
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        fx_height_difference = math.abs(fx_chains[selected_fx].top - fx_chains[selected_fx].bottom)
-        if scroll_y < 0 then
+        fx_height_difference = math.abs(fx_chains[selected_fx].bottom - fx_chains[selected_fx].top)
+        if scroll_y < -fx_height_difference then
           scroll_y = scroll_y + fx_height_difference
+        else 
+          scroll_y = 0
         end
-      else
+      else -- scroll to bottom
         selected_fx = #fx_chains
-        fx_height_difference = math.abs(fx_chains[#fx_chains].bottom - fx_chains[#fx_chains].top)
-        scroll_y = -content_height + gfx.h - fx_height_difference
+        scroll_y = -content_height + gfx.h
       end
-      reaper.ShowConsoleMsg("scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n") 
+    -- select
+    elseif char == 13 then
+      startFxLoad(selected_fx)
+      return
+    -- exit on back
+    elseif char == 8 then
+      atExit()
+      return
     end
 
     scrollbar_height = (gfx.h / content_height) * gfx.h
@@ -190,7 +200,6 @@ end
 mainLoop()
  
 function atExit()
-  
   gfx.quit()
 end
 reaper.atexit(atExit)
