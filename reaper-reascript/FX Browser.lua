@@ -4,8 +4,8 @@
 help_text = "If A track is not selected, will load FX on new track.\n"
 fx_chains_dir = os.getenv("APPDATA") .. "\\REAPER\\FXChains\\" -- change this if you're on Linux or Mac.
 
-local item_height = 18
-local fx_list_start_y = 52
+local item_height = 20
+local fx_list_start_y = 60
 
 function getFxChains()
   fx_chains = {}
@@ -55,7 +55,8 @@ function startFxLoad(selected_fx)
   reaper.SetTrackStateChunk(track, new_chunk, true)
 end
 
-gfx.init("FX Browser", 500, 200)
+window_height = 200
+gfx.init("FX Browser", 500, window_height)
 gfx.setfont(1, "Arial", 16)
 button_height = 24
 button_width = 64
@@ -84,6 +85,12 @@ function mainLoop()
     gfx.y = 0
     gfx.drawstr("No FX Chains... " .. seconds, 1 | 4, gfx.w, gfx.h)
   else
+    
+    offset = 0
+    if gfx.h ~= window_height then
+      offset = gfx.h - window_height
+      --reaper.ShowConsoleMsg("resized, offset: "..offset.."\n")
+    end
   
     gfx.y = scroll_y
     gfx.x = 0
@@ -141,7 +148,7 @@ function mainLoop()
     
       if fx_chains[selected_fx + 1] ~= nil then
         selected_fx = selected_fx + 1
-        if fx_chains[selected_fx].bottom > gfx.h then
+        if fx_chains[selected_fx].bottom > gfx.h and scroll_y - item_height <= 0 then
           scroll_y = scroll_y - item_height
         end
       else 
@@ -152,15 +159,17 @@ function mainLoop()
     
     -- scroll up
     elseif char == 30064 then
-  
+    
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        if scroll_y < 0 then
+        if fx_chains[selected_fx].top + fx_list_start_y < gfx.h and scroll_y + item_height <= 0 then 
           scroll_y = scroll_y + item_height
         end
       else
         selected_fx = #fx_chains
-        scroll_y = -content_height + gfx.h - 4
+        if -content_height + gfx.h <= 0 then
+          scroll_y = -content_height + gfx.h
+        end
       end
       reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
@@ -173,8 +182,9 @@ function mainLoop()
       atExit()
       return
     end
- 
+    
     if content_height > gfx.h then
+      
       scrollbar_height = (gfx.h / content_height) * gfx.h
       scrollbar_height = math.max(64, scrollbar_height)
     
@@ -183,8 +193,10 @@ function mainLoop()
     
       scrollbar_y = (math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y
       scrollbar_y = math.max(0, math.min(scrollbar_y, max_scrollbar_y))
+      
       gfx.rect(gfx.w - 8, scrollbar_y, 8, scrollbar_height)
     end
+    gfx.update()
   end
 
   reaper.defer(mainLoop)
