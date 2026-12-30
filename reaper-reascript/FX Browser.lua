@@ -5,6 +5,7 @@ help_text = "If A track is not selected, will load FX on new track.\n"
 fx_chains_dir = os.getenv("APPDATA") .. "\\REAPER\\FXChains\\" -- change this if you're on Linux or Mac.
 
 local item_height = 18
+
 function getFxChains()
   fx_chains = {}
   local dir_line_index = 0
@@ -59,13 +60,11 @@ button_height = 24
 button_width = 64
 button_radius = 15
 button_start_y = 22
-window_height = gfx.h
-fx_list_start_y = 52
 refresh_button_graph = {0, button_start_y, button_width, button_height, button_radius}
 total_sleep_time = os.clock() + 4
-selected_fx = 1
-button_pressed = false
+fx_list_start_y = 52
 scroll_y = 0
+selected_fx = 1
 
 function mainLoop()
   
@@ -120,27 +119,25 @@ function mainLoop()
 
     -- catch mouse
     mouse_state = gfx.mouse_cap & 1 == 1
+    if mouse_state and not last_mouse_state then
+      mx = gfx.mouse_x
+      my = gfx.mouse_y
+      -- refresh button  clicked
+      if mx < refresh_button_graph[3] and
+      mx > refresh_button_graph[1] and
+      my > refresh_button_graph[2] + scroll_y and
+      my < refresh_button_graph[4] + refresh_button_graph[2] + scroll_y then
+        reaper.ShowConsoleMsg("refresh\n")
+        getFxChains()
+      end
+    end
+    last_mouse_state = mouse_state
+    
     for i = 1, #fx_chains, 1 do
       gfx.x = 1
       gfx.y = fx_chains[i].top + fx_list_start_y + scroll_y
       gfx.drawstr(fx_chains[i].friendly_name)
-      
-      -- left mouse button clicks.
-      if mouse_state and not last_mouse_state then
-        mx = gfx.mouse_x
-        my = gfx.mouse_y
-        
-        -- refresh clicked
-        if mx < refresh_button_graph[3] and
-        mx > refresh_button_graph[1] and
-        my > refresh_button_graph[2] + scroll_y and
-        my < refresh_button_graph[4] + refresh_button_graph[2] then
-          getFxChains()
-          break
-        end
-      end -- end checking mouse state
     end
-    last_mouse_state = mouse_state
 
     -- scroll down
     if char == 1685026670 then
@@ -168,7 +165,7 @@ function mainLoop()
       
       if content_height > gfx.h then
         scroll_y = scroll_y + item_height
-        -- scroll to bottoms
+        -- scroll to bottom
         if selected_fx == #fx_chains then
           scroll_y = -content_height + gfx.h
         elseif scroll_y >= 0 then
