@@ -145,10 +145,7 @@ function mainLoop()
       gfx.drawstr(fx_chains[i].friendly_name)
     end
     
-    scrollable_area_start = gfx.h - fx_list_start_y
     content_height = fx_chains[#fx_chains].bottom
-    scrollbar_height = (scrollable_area_start / content_height) * scrollable_area_start
-    scrollbar_height = math.max(64, scrollbar_height)
  
     -- scroll down
     if char == 1685026670 then
@@ -169,15 +166,12 @@ function mainLoop()
       reaper.ShowConsoleMsg("top: "..fx_chains[selected_fx].top.."\n")
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        if fx_chains[selected_fx].top - fx_list_start_y < gfx.h 
-        and scroll_y + item_height <= 0 then
+        if scroll_y + item_height <= 0 then
           scroll_y = scroll_y + item_height
         end
       else
         selected_fx = #fx_chains
-        if content_height > gfx.h then
-          scroll_y = -content_height + gfx.h
-        end
+        scroll_y = -content_height + gfx.h
       end
       reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
@@ -192,18 +186,16 @@ function mainLoop()
     end
     
     if content_height > gfx.h then
-    
+      scrollbar_height = ((gfx.h / content_height) * gfx.h)
+      
       max_scroll_y = content_height - gfx.h
-      max_scrollbar_y = gfx.h - scrollbar_height
-      --reaper.ShowConsoleMsg("max_scroll_y: "..max_scroll_y.."\n")
-      --reaper.ShowConsoleMsg("max_scrollbar_y: "..max_scrollbar_y.."\n")
-    
-      scrollbar_y = (math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y 
-      scrollbar_y = math.max(fx_list_start_y, math.min(scrollbar_y, max_scrollbar_y))
+      max_scrollbar_y = gfx.h - scrollbar_height - fx_list_start_y
+      
+      scrollbar_y = ((math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y)
+      scrollbar_y = math.max(0, math.min(scrollbar_y, max_scrollbar_y)) + fx_list_start_y
       
       gfx.rect(gfx.w - 8, scrollbar_y, 8, scrollbar_height)
     end
-    gfx.update()
   end
 
   reaper.defer(mainLoop)
