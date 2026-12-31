@@ -5,7 +5,7 @@ help_text = "If A track is not selected, will load FX on new track.\n"
 fx_chains_dir = os.getenv("APPDATA") .. "\\REAPER\\FXChains\\" -- change this if you're on Linux or Mac.
 
 item_height = 20
-fx_list_start_y = 60
+fx_list_start_y = 80
 
 function getFxChains()
   fx_chains = {}
@@ -86,11 +86,11 @@ function mainLoop()
     gfx.drawstr("No FX Chains... " .. seconds, 1 | 4, gfx.w, gfx.h)
   else
     
-    --[[offset = 0
+    offset = 0
     if gfx.h ~= window_height then
       offset = gfx.h - window_height
       --reaper.ShowConsoleMsg("resized, offset: "..offset.."\n")
-    end]]
+    end
   
     gfx.y = 0
     gfx.x = 0
@@ -171,7 +171,8 @@ function mainLoop()
         end
       else
         selected_fx = #fx_chains
-        scroll_y = -content_height + gfx.h
+        start = -(fx_list_start_y + (#fx_chains * item_height)) + gfx.h
+        scroll_y =  math.floor(start / 20 + 0.5) * 20 -- round to multiple of 20(item_height)---content_height + gfx.h
       end
       reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
@@ -186,7 +187,7 @@ function mainLoop()
     end
     
     if content_height > gfx.h then
-      scrollbar_height = ((gfx.h / content_height) * gfx.h)
+      scrollbar_height = ((gfx.h / content_height) * gfx.h) / 2
       
       max_scroll_y = content_height - gfx.h
       max_scrollbar_y = gfx.h - scrollbar_height - fx_list_start_y
