@@ -157,24 +157,20 @@ function mainLoop()
         selected_fx = 1
         scroll_y = 0
       end
-      reaper.ShowConsoleMsg("down, content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("down, gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- scroll up
     elseif char == 30064 then
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        if -(scroll_y + fx_chains[selected_fx].top) > -fx_list_start_y then
-          if scroll_y + item_height <= 0 then
-            scroll_y = scroll_y + item_height
-          else
-            scroll_y = 0
-          end
+        if -(scroll_y + fx_chains[selected_fx].bottom) == -fx_list_start_y and scroll_y < 0 then
+          scroll_y = scroll_y + item_height
         end
       else
         selected_fx = #fx_chains
-        scroll_y = -content_height + gfx.h
+        scroll_y = math.floor( ((-fx_chains[#fx_chains].bottom + gfx.h) / 20) + 0.5) * 20
       end
-      reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("up gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- select
     elseif char == 13 then
@@ -186,7 +182,7 @@ function mainLoop()
       return
     end
     
-    if content_height > gfx.h then
+    if fx_chains[#fx_chains].bottom > gfx.h then
       scrollbar_height = ((gfx.h / content_height) * gfx.h) / 2
       
       max_scroll_y = content_height - gfx.h
