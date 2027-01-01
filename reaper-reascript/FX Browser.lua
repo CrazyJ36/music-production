@@ -163,15 +163,18 @@ function mainLoop()
     elseif char == 30064 then
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        --if (-fx_chains[selected_fx].bottom + gfx.h) <= 0 then
-        if scroll_y < 0 then --  scroll_y + item_height 
-          scroll_y = (-fx_chains[selected_fx].bottom + gfx.h) - scroll_y - item_height---fx_chains[selected_fx].bottom + gfx.h 
+        if -(scroll_y + fx_chains[selected_fx].top) > -fx_list_start_y then
+          if scroll_y + item_height <= 0 then
+            scroll_y = scroll_y + item_height
+          else
+            scroll_y = 0
+          end
         end
       else
         selected_fx = #fx_chains
         scroll_y = -content_height + gfx.h
       end
-      reaper.ShowConsoleMsg("up top: "..fx_chains[1].top..", content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- select
     elseif char == 13 then
