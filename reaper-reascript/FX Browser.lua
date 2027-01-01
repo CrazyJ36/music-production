@@ -144,7 +144,7 @@ function mainLoop()
       gfx.drawstr(fx_chains[i].friendly_name)
     end
     
-    content_height = fx_chains[#fx_chains].bottom
+    --content_height = fx_chains[#fx_chains].bottom
     -- scroll down
     if char == 1685026670 then
       if fx_chains[selected_fx + 1] ~= nil then
@@ -183,9 +183,10 @@ function mainLoop()
     end
     
     if fx_chains[#fx_chains].bottom > gfx.h then
-      scrollbar_height = ((gfx.h / content_height) * gfx.h) / 2
+      scrollbar_height = ((gfx.h / (fx_chains[#fx_chains].bottom + gfx.h)) * gfx.h)
+      scrollbar_height = math.max(64, scrollbar_height)
       
-      max_scroll_y = content_height - gfx.h
+      max_scroll_y = fx_chains[#fx_chains].bottom - gfx.h
       max_scrollbar_y = gfx.h - scrollbar_height - fx_list_start_y
       
       scrollbar_y = ((math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y)
