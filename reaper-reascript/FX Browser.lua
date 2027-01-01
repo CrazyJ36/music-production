@@ -145,44 +145,33 @@ function mainLoop()
     end
     
     content_height = fx_chains[#fx_chains].bottom
- 
     -- scroll down
     if char == 1685026670 then
-    
       if fx_chains[selected_fx + 1] ~= nil then
         selected_fx = selected_fx + 1
         if fx_chains[selected_fx].bottom > gfx.h then
-        
-          bottom_of_next = -fx_chains[selected_fx].bottom + gfx.h
-          reaper.ShowConsoleMsg("moving by: "..math.abs(bottom_of_next - scroll_y).."\n")
-          scroll_y = bottom_of_next
-    
+          reaper.ShowConsoleMsg("moving down by: "..math.abs((-fx_chains[selected_fx].bottom + gfx.h) - scroll_y).."\n")
+          scroll_y = -fx_chains[selected_fx].bottom + gfx.h
         end
       else 
         selected_fx = 1
         scroll_y = 0
       end
-      reaper.ShowConsoleMsg("down content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("down, content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- scroll up
     elseif char == 30064 then
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        if scroll_y + item_height <= 0 then
-          reaper.ShowConsoleMsg("doing\n")
-          scroll_y = scroll_y + item_height
+        --if (-fx_chains[selected_fx].bottom + gfx.h) <= 0 then
+        if scroll_y < 0 then --  scroll_y + item_height 
+          scroll_y = (-fx_chains[selected_fx].bottom + gfx.h) - scroll_y - item_height---fx_chains[selected_fx].bottom + gfx.h 
         end
       else
         selected_fx = #fx_chains
-        bottom = -content_height + gfx.h
-        --scroll_y = math.floor((start / item_height) + 0.5) * item_height
-        --start = -(fx_list_start_y + (#fx_chains * item_height)) + gfx.h
-        --bottom = ((start / item_height) + 0.5) * item_height
-
-        --start = math.floor(bottom / item_height + 0.5) * item_height
-        scroll_y = bottom --math.floor(start / item_height + 0.5) * item_height -- round to multiple of 20(item_height) --content_height + gfx.h
+        scroll_y = -content_height + gfx.h
       end
-      reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("up top: "..fx_chains[1].top..", content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- select
     elseif char == 13 then
