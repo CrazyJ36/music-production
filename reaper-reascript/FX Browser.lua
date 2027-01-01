@@ -135,8 +135,7 @@ function mainLoop()
       0,
       fx_chains[selected_fx].top + scroll_y,
       0,
-      current_fx_bottom
-    ) -- side
+      current_fx_bottom    ) -- side
     
     -- draw fx chains names.
     for i = 1, #fx_chains, 1 do
@@ -152,8 +151,12 @@ function mainLoop()
     
       if fx_chains[selected_fx + 1] ~= nil then
         selected_fx = selected_fx + 1
-        if fx_chains[selected_fx].bottom > gfx.h and scroll_y - item_height <= 0 then
-          scroll_y = scroll_y - item_height
+        if fx_chains[selected_fx].bottom > gfx.h then
+        
+          bottom_of_next = -fx_chains[selected_fx].bottom + gfx.h
+          reaper.ShowConsoleMsg("moving by: "..math.abs(bottom_of_next - scroll_y).."\n")
+          scroll_y = bottom_of_next
+    
         end
       else 
         selected_fx = 1
@@ -163,16 +166,21 @@ function mainLoop()
       
     -- scroll up
     elseif char == 30064 then
-      reaper.ShowConsoleMsg("top: "..fx_chains[selected_fx].top.."\n")
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
         if scroll_y + item_height <= 0 then
+          reaper.ShowConsoleMsg("doing\n")
           scroll_y = scroll_y + item_height
         end
       else
         selected_fx = #fx_chains
-        start = -(fx_list_start_y + (#fx_chains * item_height)) + gfx.h
-        scroll_y =  math.floor(start / 20 + 0.5) * 20 -- round to multiple of 20(item_height)---content_height + gfx.h
+        bottom = -content_height + gfx.h
+        --scroll_y = math.floor((start / item_height) + 0.5) * item_height
+        --start = -(fx_list_start_y + (#fx_chains * item_height)) + gfx.h
+        --bottom = ((start / item_height) + 0.5) * item_height
+
+        --start = math.floor(bottom / item_height + 0.5) * item_height
+        scroll_y = bottom --math.floor(start / item_height + 0.5) * item_height -- round to multiple of 20(item_height) --content_height + gfx.h
       end
       reaper.ShowConsoleMsg("up content_height: "..content_height..", gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
