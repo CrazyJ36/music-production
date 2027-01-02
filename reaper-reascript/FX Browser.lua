@@ -66,6 +66,7 @@ refresh_button_graph = {0, button_start_y, button_width, button_height, button_r
 total_sleep_time = os.clock() + 4
 scroll_y = 0
 selected_fx = 1
+diff = item_height
 
 function mainLoop()
   
@@ -157,27 +158,28 @@ function mainLoop()
         selected_fx = 1
         scroll_y = 0
       end
-      --reaper.ShowConsoleMsg("down, gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      reaper.ShowConsoleMsg("down, gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- scroll up
     elseif char == 30064 then
+    
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-     
+        
         if scroll_y < 0 then
-          local diff = (-fx_chains[selected_fx].bottom + gfx.h) - scroll_y
-          --scroll_y = scroll_y + math.floor(diff / item_height + 0.5) * item_height --scroll_y + diff
-          scroll_y = scroll_y + diff --(math.floor(((scroll_y + diff) / item_height) + 0.5) * item_height)
-          if scroll_y > -item_height then
+          diff = (-fx_chains[selected_fx].bottom + gfx.h) - scroll_y
+          reaper.ShowConsoleMsg("moving up by: "..diff.."\n")
+          scroll_y = -fx_chains[selected_fx].bottom + gfx.h
+          if scroll_y > 0 then
             scroll_y = 0
           end
-          reaper.ShowConsoleMsg("moving up by: "..diff..", scroll_y: "..scroll_y.."\n")
         end
-        
+  
       else
         selected_fx = #fx_chains
-        scroll_y = -(fx_chains[#fx_chains].bottom - gfx.h)
+        scroll_y = math.floor((-fx_chains[selected_fx].bottom + gfx.h) / item_height + 0.5) * item_height
       end
+      reaper.ShowConsoleMsg("up, gfx.h: "..gfx.h..", scroll_y: "..scroll_y.."\n")
       
     -- select
     elseif char == 13 then
