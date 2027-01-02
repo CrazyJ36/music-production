@@ -192,13 +192,13 @@ function mainLoop()
     end
     
     if fx_chains[#fx_chains].bottom > gfx.h then
-      --[[content_height = fx_chains[#fx_chains].bottom
-      thumb_h = math.max(20, (gfx.h / content_height) * gfx.h) or gfx.h
-      track_space = gfx.h - thumb_h
-      max_scroll = math.max(0, content_height - gfx.h)
-      scroll_ratio = (max_scroll > 0) and (scroll_y / max_scroll) or 0
-      thumb_y = math.abs(scroll_ratio * track_space)
-      gfx.rect(gfx.w - 8, thumb_y, 8, thumb_h)]]
+      content_height = fx_chains[#fx_chains].bottom
+      thumb_h = (gfx.h / content_height) * gfx.h - fx_list_start_y
+      track_space = gfx.h - thumb_h - fx_list_start_y
+      max_scroll = content_height - gfx.h
+      scroll_ratio = scroll_y / max_scroll
+      thumb_y = math.abs(scroll_ratio * track_space) + fx_list_start_y
+      gfx.rect(gfx.w - 8, thumb_y, 8, thumb_h)
     end
   end
 
