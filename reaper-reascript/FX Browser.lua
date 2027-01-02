@@ -157,20 +157,27 @@ function mainLoop()
         selected_fx = 1
         scroll_y = 0
       end
-      reaper.ShowConsoleMsg("down, gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
+      --reaper.ShowConsoleMsg("down, gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- scroll up
     elseif char == 30064 then
       if fx_chains[selected_fx - 1] ~= nil then
         selected_fx = selected_fx - 1
-        if -(scroll_y + fx_chains[selected_fx].bottom) == -fx_list_start_y and scroll_y < 0 then
-          scroll_y = scroll_y + item_height
+     
+        if scroll_y < 0 then
+          local diff = (-fx_chains[selected_fx].bottom + gfx.h) - scroll_y
+          --scroll_y = scroll_y + math.floor(diff / item_height + 0.5) * item_height --scroll_y + diff
+          scroll_y = scroll_y + diff --(math.floor(((scroll_y + diff) / item_height) + 0.5) * item_height)
+          if scroll_y > -item_height then
+            scroll_y = 0
+          end
+          reaper.ShowConsoleMsg("moving up by: "..diff..", scroll_y: "..scroll_y.."\n")
         end
+        
       else
         selected_fx = #fx_chains
-        scroll_y = math.floor( ((-fx_chains[#fx_chains].bottom + gfx.h) / 20) + 0.5) * 20
+        scroll_y = -(fx_chains[#fx_chains].bottom - gfx.h)
       end
-      reaper.ShowConsoleMsg("up gfx.h: "..gfx.h..", scrollY: "..scroll_y.."\n")
       
     -- select
     elseif char == 13 then
@@ -183,16 +190,13 @@ function mainLoop()
     end
     
     if fx_chains[#fx_chains].bottom > gfx.h then
-      scrollbar_height = ((gfx.h / (fx_chains[#fx_chains].bottom + gfx.h)) * gfx.h)
-      scrollbar_height = math.max(64, scrollbar_height)
-      
-      max_scroll_y = fx_chains[#fx_chains].bottom - gfx.h
-      max_scrollbar_y = gfx.h - scrollbar_height - fx_list_start_y
-      
-      scrollbar_y = ((math.abs(scroll_y) / max_scroll_y) * max_scrollbar_y)
-      scrollbar_y = math.max(0, math.min(scrollbar_y, max_scrollbar_y)) + fx_list_start_y
-      
-      gfx.rect(gfx.w - 8, scrollbar_y, 8, scrollbar_height)
+      --[[content_height = fx_chains[#fx_chains].bottom
+      thumb_h = math.max(20, (gfx.h / content_height) * gfx.h) or gfx.h
+      track_space = gfx.h - thumb_h
+      max_scroll = math.max(0, content_height - gfx.h)
+      scroll_ratio = (max_scroll > 0) and (scroll_y / max_scroll) or 0
+      thumb_y = math.abs(scroll_ratio * track_space)
+      gfx.rect(gfx.w - 8, thumb_y, 8, thumb_h)]]
     end
   end
 
